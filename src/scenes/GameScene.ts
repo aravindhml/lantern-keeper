@@ -6,6 +6,11 @@ const COLLECT_DISTANCE = 10;
 const LIGHT_MAX = 100;
 const LIGHT_DRAIN = 8;
 const LIGHT_PER_FIREFLY = 15;
+const SHADOW_SPEED = 20;
+const SHADOW_SPAWN_DELAY = 2500;
+const SHADOW_HIT_DISTANCE = 8;
+const LIGHT_SAFE = 30;
+const SHADOW_LIGHT_COST = 20;
 export class GameScene extends Phaser.Scene {
   constructor() {
     super("Game");
@@ -62,6 +67,26 @@ export class GameScene extends Phaser.Scene {
       loop: true,
       callback: () => this.spawnFireFly(),
     });
+
+    if (!this.textures.exists("shadow")) {
+      const g = this.add.graphics();
+      g.fillStyle(0x3b2a55, 0.6); // faint violet edge
+      g.fillCircle(6, 6, 6);
+      g.fillStyle(0x140c20, 1); // near-black core
+      g.fillCircle(6, 6, 4);
+      g.generateTexture("shadow", 12, 12);
+      g.destroy();
+    }
+    this.shadows = this.physics.add.group({
+      defaultKey: "shadow",
+      maxSize: 20,
+    });
+
+    this.time.addEvent({
+      delay: SHADOW_SPAWN_DELAY,
+      loop: true,
+      callback: () => this.spawnShadow(),
+    });
   }
 
   update(_time: number, delta: number) {
@@ -106,6 +131,25 @@ export class GameScene extends Phaser.Scene {
         this.scoreText.setText(`Score: ${this.score}`);
       }
     }
+
+    for (const child of this.shadows.getChildren()) {
+      const s = child as Phaser.Physics.Arcade.Sprite;
+      if (s == null || !s.active) {
+        continue;
+      }
+
+      this.physics.moveToObject(s, this.lantern, SHADOW_SPEED);
+      if (
+        Phaser.Math.Distance.Between(this.lantern.x, this.lantern.y, s.x, s.y) <
+        SHADOW_HIT_DISTANCE
+      ) {
+        this.hitByShadow(s);
+      }
+
+      if (this.isGameOver) {
+        return;
+      }
+    }
   }
   private collectFireFly(f: Phaser.Physics.Arcade.Sprite) {
     this.light = Math.min(LIGHT_MAX, this.light + LIGHT_PER_FIREFLY);
@@ -139,6 +183,49 @@ export class GameScene extends Phaser.Scene {
     f.setBounce(1);
   }
 
+  private spawnShadow() {
+    const s = this.shadows.get() as Phaser.Physics.Arcade.Sprite | null;
+    if (s == null) {
+      return;
+    }
+    const side = Phaser.Math.Between(0, 3);
+    let x = 0;
+    let y = 0;
+
+    switch (side) {
+      //top
+      case 0:
+        x = Phaser.Math.Between(0, this.scale.width);
+        y = -8;
+        break;
+      //right
+      case 1:
+        x = 8 + this.scale.width;
+        y = Phaser.Math.Between(0, this.scale.height);
+        break;
+      //bottom
+      case 2:
+        y = 8 + this.scale.height;
+        x = Phaser.Math.Between(0, this.scale.width);
+        break;
+      //left
+      case 3:
+        y = Phaser.Math.Between(0, this.scale.height);
+        x = -8;
+        break;
+    }
+    s.enableBody(true, x, y, true, true);
+  }
+
+  private hitByShadow(s: Phaser.Physics.Arcade.Sprite) {
+    if (this.light < LIGHT_SAFE) {
+      this.endRun();
+      return;
+    }
+    this.light = Math.max(0, this.light - SHADOW_LIGHT_COST);
+    s.disableBody(true, true);
+  }
+
   private endRun() {
     this.isGameOver = true;
     this.physics.pause();
@@ -155,4 +242,5 @@ export class GameScene extends Phaser.Scene {
   private outerGlow!: Phaser.GameObjects.Arc;
   private innerGlow!: Phaser.GameObjects.Arc;
   private isGameOver = false;
+  private shadows!: Phaser.Physics.Arcade.Group;
 }
