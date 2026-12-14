@@ -1,18 +1,18 @@
 import Phaser from "phaser";
 
 const LANTERN_SPEED = 10;
-const LANTERN_MARGIN = 4;
-const COLLECT_DISTANCE = 10;
+const LANTERN_MARGIN = 12;
+const COLLECT_DISTANCE = 30;
 const LIGHT_MAX = 100;
 const LIGHT_DRAIN = 8;
 const LIGHT_PER_FIREFLY = 15;
-const SHADOW_SPEED = 20;
+const SHADOW_SPEED = 60;
 const SHADOW_SPAWN_DELAY = 2500;
-const SHADOW_HIT_DISTANCE = 8;
+const SHADOW_HIT_DISTANCE = 24;
 const LIGHT_SAFE = 30;
 const SHADOW_LIGHT_COST = 20;
-const SHADOW_SPEED_GROWTH = 0.4; // +0.4 px/s of speed for every second survived
-const SHADOW_SPEED_MAX = 50; // never faster than this
+const SHADOW_SPEED_GROWTH = 1.2; // +1.2 px/s of speed for every second survived
+const SHADOW_SPEED_MAX = 150; // never faster than this
 const SHADOW_DELAY_SHRINK = 20; // spawn 20 ms sooner for every second survived
 const SHADOW_DELAY_MIN = 700;
 
@@ -35,14 +35,14 @@ export class GameScene extends Phaser.Scene {
     this.elapsed = 0;
     this.light = LIGHT_MAX;
     this.score = 0;
-    this.scoreText = this.add.text(4, 4, "Score: 0", {
-      fontSize: "8px",
+    this.scoreText = this.add.text(12, 12, "Score: 0", {
+      fontSize: "24px",
       color: "#ffcc66",
     });
     this.scoreText.setDepth(10);
-    const circle1 = this.add.circle(0, 0, 24, 0xffaa33, 0.15);
-    const circle2 = this.add.circle(0, 0, 12, 0xffaa33, 0.35);
-    const circle3 = this.add.circle(0, 0, 4, 0xfff2b0, 1);
+    const circle1 = this.add.circle(0, 0, 72, 0xffaa33, 0.15);
+    const circle2 = this.add.circle(0, 0, 36, 0xffaa33, 0.35);
+    const circle3 = this.add.circle(0, 0, 12, 0xfff2b0, 1);
     this.outerGlow = circle1;
     this.innerGlow = circle2;
 
@@ -66,10 +66,10 @@ export class GameScene extends Phaser.Scene {
     if (!this.textures.exists("firefly")) {
       const g = this.add.graphics();
       g.fillStyle(0xd8ff7a, 0.3);
-      g.fillCircle(4, 4, 4);
+      g.fillCircle(12, 12, 12);
       g.fillStyle(0xf4ffc0, 1);
-      g.fillCircle(4, 4, 1.5);
-      g.generateTexture("firefly", 8, 8);
+      g.fillCircle(12, 12, 4.5);
+      g.generateTexture("firefly", 24, 24);
       g.destroy();
     }
     this.fireFlies = this.physics.add.group({
@@ -85,10 +85,10 @@ export class GameScene extends Phaser.Scene {
     if (!this.textures.exists("shadow")) {
       const g = this.add.graphics();
       g.fillStyle(0x3b2a55, 0.6); // faint violet edge
-      g.fillCircle(6, 6, 6);
+      g.fillCircle(18, 18, 18);
       g.fillStyle(0x140c20, 1); // near-black core
-      g.fillCircle(6, 6, 4);
-      g.generateTexture("shadow", 12, 12);
+      g.fillCircle(18, 18, 12);
+      g.generateTexture("shadow", 36, 36);
       g.destroy();
     }
     this.shadows = this.physics.add.group({
@@ -201,12 +201,12 @@ export class GameScene extends Phaser.Scene {
     if (f === null) {
       return;
     }
-    const x = Phaser.Math.Between(10, this.scale.width - 10);
-    const y = Phaser.Math.Between(10, this.scale.height - 10);
+    const x = Phaser.Math.Between(30, this.scale.width - 30);
+    const y = Phaser.Math.Between(30, this.scale.height - 30);
     f.enableBody(true, x, y, true, true);
     f.setVelocity(
-      Phaser.Math.FloatBetween(-15, 15),
-      Phaser.Math.FloatBetween(-15, 15),
+      Phaser.Math.FloatBetween(-45, 45),
+      Phaser.Math.FloatBetween(-45, 45),
     );
     f.setCollideWorldBounds(true);
     f.setBounce(1);
@@ -225,22 +225,22 @@ export class GameScene extends Phaser.Scene {
       //top
       case 0:
         x = Phaser.Math.Between(0, this.scale.width);
-        y = -8;
+        y = -24;
         break;
       //right
       case 1:
-        x = 8 + this.scale.width;
+        x = 24 + this.scale.width;
         y = Phaser.Math.Between(0, this.scale.height);
         break;
       //bottom
       case 2:
-        y = 8 + this.scale.height;
+        y = 24 + this.scale.height;
         x = Phaser.Math.Between(0, this.scale.width);
         break;
       //left
       case 3:
         y = Phaser.Math.Between(0, this.scale.height);
-        x = -8;
+        x = -24;
         break;
     }
     s.enableBody(true, x, y, true, true);
