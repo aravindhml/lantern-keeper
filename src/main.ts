@@ -1,5 +1,7 @@
 import Phaser from "phaser";
 import { GameScene } from "./scenes/GameScene";
+import { GameOverScene } from "./scenes/GameOverScene";
+import { TitleScene } from "./scenes/TitleScene";
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -14,7 +16,7 @@ const config: Phaser.Types.Core.GameConfig = {
   physics: {
     default: "arcade",
   },
-  scene: [GameScene],
+  scene: [TitleScene, GameScene, GameOverScene],
 };
 
 new Phaser.Game(config);

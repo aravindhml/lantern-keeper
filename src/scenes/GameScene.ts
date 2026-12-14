@@ -143,20 +143,7 @@ export class GameScene extends Phaser.Scene {
     this.isGameOver = true;
     this.physics.pause();
     this.time.removeAllEvents();
-    this.add
-      .text(
-        this.scale.width / 2,
-        this.scale.height / 2,
-        "Out of light!\nTap to retry",
-        {
-          fontSize: "8px",
-          color: "#ffcc66",
-          align: "center",
-        },
-      )
-      .setOrigin(0.5)
-      .setDepth(10);
-    this.input.once("pointerdown", () => this.scene.restart());
+    this.scene.start("GameOver", { score: this.score });
   }
 
   private lantern!: Phaser.GameObjects.Container;
