@@ -11,6 +11,17 @@ const SHADOW_SPAWN_DELAY = 2500;
 const SHADOW_HIT_DISTANCE = 8;
 const LIGHT_SAFE = 30;
 const SHADOW_LIGHT_COST = 20;
+const SHADOW_SPEED_GROWTH = 0.4; // +0.4 px/s of speed for every second survived
+const SHADOW_SPEED_MAX = 50; // never faster than this
+const SHADOW_DELAY_SHRINK = 20; // spawn 20 ms sooner for every second survived
+const SHADOW_DELAY_MIN = 700;
+
+// The same condition as the "Please rotate" message in index.html: a touch screen held upright.
+// matches stays up to date by itself whenever the phone is turned.
+const UPRIGHT_PHONE = window.matchMedia(
+  "(orientation: portrait) and (pointer: coarse)",
+);
+
 export class GameScene extends Phaser.Scene {
   constructor() {
     super("Game");
@@ -19,6 +30,9 @@ export class GameScene extends Phaser.Scene {
   create() {
     // this.add.text(4, 4, "Lantern Keeper", { fontSize: "8px", color: "#666" });
     this.isGameOver = false;
+    this.isPaused = false;
+    this.time.paused = false;
+    this.elapsed = 0;
     this.light = LIGHT_MAX;
     this.score = 0;
     this.scoreText = this.add.text(4, 4, "Score: 0", {
@@ -82,11 +96,7 @@ export class GameScene extends Phaser.Scene {
       maxSize: 20,
     });
 
-    this.time.addEvent({
-      delay: SHADOW_SPAWN_DELAY,
-      loop: true,
-      callback: () => this.spawnShadow(),
-    });
+    this.scheduleShadow();
   }
 
   update(_time: number, delta: number) {
@@ -94,6 +104,10 @@ export class GameScene extends Phaser.Scene {
     if (this.isGameOver) {
       return;
     }
+    if (this.pauseIfUpright()) {
+      return;
+    }
+    this.elapsed += delta / 1000;
     const t = 1 - Math.exp((-LANTERN_SPEED * delta) / 1000);
     this.lantern.x += (this.target.x - this.lantern.x) * t;
     this.lantern.y += (this.target.y - this.lantern.y) * t;
@@ -131,14 +145,17 @@ export class GameScene extends Phaser.Scene {
         this.scoreText.setText(`Score: ${this.score}`);
       }
     }
-
+    const speed = Math.min(
+      SHADOW_SPEED_MAX,
+      SHADOW_SPEED + SHADOW_SPEED_GROWTH * this.elapsed,
+    );
     for (const child of this.shadows.getChildren()) {
       const s = child as Phaser.Physics.Arcade.Sprite;
       if (s == null || !s.active) {
         continue;
       }
 
-      this.physics.moveToObject(s, this.lantern, SHADOW_SPEED);
+      this.physics.moveToObject(s, this.lantern, speed);
       if (
         Phaser.Math.Distance.Between(this.lantern.x, this.lantern.y, s.x, s.y) <
         SHADOW_HIT_DISTANCE
@@ -226,6 +243,32 @@ export class GameScene extends Phaser.Scene {
     s.disableBody(true, true);
   }
 
+  private scheduleShadow() {
+    const delay = Math.max(
+      SHADOW_DELAY_MIN,
+      SHADOW_SPAWN_DELAY - SHADOW_DELAY_SHRINK * this.elapsed,
+    );
+    this.time.delayedCall(delay, () => {
+      this.spawnShadow();
+      this.scheduleShadow(); // book the next one, with an updated delay
+    });
+  }
+  // Freezes the run while the phone is held upright (index.html shows the rotate message then).
+  // Returns true while paused, so update() can skip the rest of the frame.
+  private pauseIfUpright(): boolean {
+    const upright = UPRIGHT_PHONE.matches;
+    if (upright !== this.isPaused) {
+      this.isPaused = upright;
+      this.time.paused = upright; // freezes the firefly and shadow spawn timers
+      if (upright) {
+        this.physics.pause(); // freezes drifting fireflies and creeping shadows
+      } else {
+        this.physics.resume();
+      }
+    }
+    return upright;
+  }
+
   private endRun() {
     this.isGameOver = true;
     this.physics.pause();
@@ -243,4 +286,6 @@ export class GameScene extends Phaser.Scene {
   private innerGlow!: Phaser.GameObjects.Arc;
   private isGameOver = false;
   private shadows!: Phaser.Physics.Arcade.Group;
+  private elapsed = 0;
+  private isPaused = false;
 }

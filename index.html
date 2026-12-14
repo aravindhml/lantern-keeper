@@ -15,10 +15,30 @@
         overflow: hidden;
         touch-action: none;
       }
+
+      /* "Please rotate" message: shown only on touch screens held upright */
+      #rotate {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: #0a0a14;
+        color: #ffcc66;
+        font-family: monospace;
+        font-size: 20px;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+      }
+      @media (orientation: portrait) and (pointer: coarse) {
+        #rotate {
+          display: flex;
+        }
+      }
     </style>
     <title>Lantern Keeper</title>
   </head>
   <body>
+    <div id="rotate">↻ Please rotate your device</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
