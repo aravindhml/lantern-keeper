@@ -97,6 +97,18 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.scheduleShadow();
+
+    // With Scale.EXPAND the game area changes size when the screen does (e.g. rotating the phone).
+    // Move the walls fireflies bounce off to the new edges.
+    const onResize = (size: Phaser.Structs.Size) => {
+      this.physics.world.setBounds(0, 0, size.width, size.height);
+    };
+    this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
+    // The scale manager belongs to the whole game, not this scene, so the listener would outlive
+    // the run. Remove it when the scene shuts down (game over), or the old one would still fire.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
+    });
   }
 
   update(_time: number, delta: number) {
