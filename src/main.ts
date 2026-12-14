@@ -5,9 +5,8 @@ import { TitleScene } from "./scenes/TitleScene";
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
-  width: 320,
-  height: 180,
-  pixelArt: true,
+  width: 960,
+  height: 540,
   backgroundColor: "#0a0a14",
   scale: {
     mode: Phaser.Scale.EXPAND,

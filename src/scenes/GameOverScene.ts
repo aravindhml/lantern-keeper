@@ -11,7 +11,7 @@ export class GameOverScene extends Phaser.Scene {
         this.scale.height / 2,
         `Out of light!\nScore: ${data.score}\nTap to retry`,
         {
-          fontSize: "8px",
+          fontSize: "24px",
           color: "#ffcc66",
           align: "center",
         },
